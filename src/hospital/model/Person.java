@@ -42,6 +42,7 @@ public abstract class Person {
     }
 
     public void setPhone(String phone) {
+        // rejects if phone equals null or if phone number doesn't match the regex [0-9]{10} which means 10 digits
         if (phone == null || !phone.matches("[0-9]{10}"))
             throw new IllegalArgumentException("Phone must contain exactly 10 digits.");
         this.phone = phone;

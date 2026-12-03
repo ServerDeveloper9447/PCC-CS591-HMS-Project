@@ -6,6 +6,9 @@ import hospital.interfaces.IRepository;
 import java.util.*;
 import java.util.function.Function;
 
+// InMemoryRepository works like an in-memory database for storing objects in LinkedHashMap
+// storing objects in key-value pair
+// T, ID both are generic types, to be inferred later by implementing classes
 public class InMemoryRepository<T, ID> implements IRepository<T, ID> {
     private final Map<ID, T> records = new LinkedHashMap<>();
     private final Function<T, ID> idExtractor;

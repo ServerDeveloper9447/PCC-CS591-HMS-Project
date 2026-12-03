@@ -23,6 +23,8 @@ public class HospitalController {
     }
 
     public Patient getPatient(int id) {
+        // orElseThrow is a method of Optional class provided by java
+        // which throws the specified exception without the use of explicit try catch by user
         return patients.findById(id)
                 .orElseThrow(() -> new RecordNotFoundException("Patient ID " + id + " was not found."));
     }

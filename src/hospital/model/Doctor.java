@@ -19,12 +19,14 @@ public class Doctor extends Person {
     }
 
     public void setSpecialization(String value) {
+        // Rejects if value isn't provided or value is ""
         if (value == null || value.isBlank())
             throw new IllegalArgumentException("Specialization cannot be blank.");
         specialization = value.trim();
     }
 
     public void setRoomNumber(String value) {
+        // Rejects if value isn't provided or value is ""
         if (value == null || value.isBlank())
             throw new IllegalArgumentException("Room cannot be blank.");
         roomNumber = value.trim();

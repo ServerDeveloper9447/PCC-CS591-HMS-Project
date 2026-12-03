@@ -4,7 +4,6 @@ import hospital.controller.HospitalController;
 import hospital.model.*;
 import java.util.*;
 
-/** Console user interface; it never accesses repositories directly. */
 public class ConsoleView {
     private final HospitalController controller;
     private final Scanner input;
@@ -14,6 +13,7 @@ public class ConsoleView {
         input = s;
     }
 
+    // Starting point for the program called from main()
     public void start() {
         boolean running = true;
         System.out.println("========================================");
@@ -38,6 +38,7 @@ public class ConsoleView {
         }
     }
 
+    // Prints the menu for patients in the CLI
     private void patientMenu() {
         boolean back = false;
         while (!back) {
@@ -63,6 +64,7 @@ public class ConsoleView {
         }
     }
 
+    // Prints the menu for the doctor in the CLI
     private void doctorMenu() {
         boolean back = false;
         while (!back) {
@@ -88,6 +90,7 @@ public class ConsoleView {
         }
     }
 
+    // Prompts the fields for adding a patient
     private void addPatient() {
         int id = readInt("ID: ");
         String name = readText("Name: ");
@@ -99,6 +102,7 @@ public class ConsoleView {
         System.out.println("Patient added successfully.");
     }
 
+    // Prompts the fields for updating a patient
     private void updatePatient() {
         int id = readInt("Existing patient ID: ");
         System.out.println("Current: " + controller.getPatient(id).summary());
@@ -111,6 +115,7 @@ public class ConsoleView {
         System.out.println("Patient updated successfully.");
     }
 
+    // Prompts the fields for adding a doctor
     private void addDoctor() {
         int id = readInt("ID: ");
         String name = readText("Name: ");
@@ -122,6 +127,7 @@ public class ConsoleView {
         System.out.println("Doctor added successfully.");
     }
 
+    // Prompts the fields for updating a doctor
     private void updateDoctor() {
         int id = readInt("Existing doctor ID: ");
         System.out.println("Current: " + controller.getDoctor(id).summary());
@@ -134,6 +140,7 @@ public class ConsoleView {
         System.out.println("Doctor updated successfully.");
     }
 
+    // Shows all patients from the Patient List
     private void showPatients(List<Patient> list) {
         if (list.isEmpty()) {
             System.out.println("No patient records.");
@@ -142,6 +149,7 @@ public class ConsoleView {
         list.forEach(p -> System.out.println(p.summary()));
     }
 
+    // Shows all doctors from the Doctor List
     private void showDoctors(List<Doctor> list) {
         if (list.isEmpty()) {
             System.out.println("No doctor records.");
@@ -150,6 +158,7 @@ public class ConsoleView {
         list.forEach(d -> System.out.println(d.summary()));
     }
 
+    // Reads an integer cleanly from the CLI
     private int readInt(String prompt) {
         while (true) {
             System.out.print(prompt);
@@ -162,6 +171,7 @@ public class ConsoleView {
         }
     }
 
+    // Reads a string cleanly from the CLI
     private String readText(String prompt) {
         while (true) {
             System.out.print(prompt);

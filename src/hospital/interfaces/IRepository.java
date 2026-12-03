@@ -3,6 +3,7 @@ package hospital.interfaces;
 import java.util.List;
 import java.util.Optional;
 
+// Using generic type T and ID to be inferred later
 public interface IRepository<T, ID> {
     void save(T entity);
 

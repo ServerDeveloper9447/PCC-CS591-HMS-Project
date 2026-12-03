@@ -7,9 +7,11 @@ import java.util.Scanner;
 
 public class Main {
     public static void main(String[] args) {
+        // Initializing repositories for doctor, patient and hospital
         PatientRepository patientRepository = new PatientRepository();
         DoctorRepository doctorRepository = new DoctorRepository();
         HospitalController controller = new HospitalController(patientRepository, doctorRepository);
+        
         try (Scanner scanner = new Scanner(System.in)) {
             new ConsoleView(controller, scanner).start();
         }

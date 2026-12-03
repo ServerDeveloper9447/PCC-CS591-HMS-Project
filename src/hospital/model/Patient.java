@@ -19,12 +19,14 @@ public class Patient extends Person {
     }
 
     public void setAilment(String ailment) {
+        // .isBlack() returns true if ailemnt is "" (empty string)
         if (ailment == null || ailment.isBlank())
             throw new IllegalArgumentException("Ailment cannot be blank.");
         this.ailment = ailment.trim();
     }
 
     public void setBloodGroup(String bloodGroup) {
+        // rejects if bloodGroup not provided or if it doesn't match the followng regex
         if (bloodGroup == null || !bloodGroup.matches("(?i)A\\+|A-|B\\+|B-|AB\\+|AB-|O\\+|O-"))
             throw new IllegalArgumentException("Enter a valid blood group.");
         this.bloodGroup = bloodGroup.toUpperCase();
