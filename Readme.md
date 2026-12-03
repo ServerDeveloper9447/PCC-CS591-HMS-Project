@@ -4,30 +4,50 @@ This repository contains the hospital management system project for the Course E
 
 ### Project Directory Structure
 ```txt
+.gitignore
+Readme.md
+
 src
+│   compileAndRun.sh
+│   
 └───hospital
+    │   Main.class
     │   Main.java
     │   
     ├───controller
+    │       HospitalController.class
     │       HospitalController.java
     │       
     ├───exceptions
+    │       DuplicateRecordException.class
     │       DuplicateRecordException.java
+    │       RecordNotFoundException.class
     │       RecordNotFoundException.java
     │       
     ├───interfaces
+    │       IRepository.class
     │       IRepository.java
     │       
     ├───model
+    │       Doctor.class
     │       Doctor.java
+    │       Patient.class
     │       Patient.java
+    │       Person.class
     │       Person.java
     │       
     ├───repository
+    │       DoctorRepository.class
     │       DoctorRepository.java
+    │       InMemoryRepository.class
     │       InMemoryRepository.java
+    │       PatientRepository.class
     │       PatientRepository.java
     │       
     └───view
+            ConsoleView.class
             ConsoleView.java
 ```
+
+### Compiling and Running
+Run `src/compileAndRun.sh`
