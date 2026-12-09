@@ -1,0 +1,26 @@
+[
+  {
+    "id": 201,
+    "name": "Dr. Meera Sen",
+    "age": 45,
+    "phone": "9988776655",
+    "specialization": "Cardiology",
+    "roomNumber": "302A"
+  },
+  {
+    "id": 202,
+    "name": "Dr. Rohan Das",
+    "age": 39,
+    "phone": "9012345678",
+    "specialization": "Neurology",
+    "roomNumber": "210B"
+  },
+  {
+    "id": 203,
+    "name": "Dr. Ananya Roy",
+    "age": 41,
+    "phone": "9830011223",
+    "specialization": "General Medicine",
+    "roomNumber": "105"
+  }
+]

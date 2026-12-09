@@ -1,0 +1,26 @@
+[
+  {
+    "id": 101,
+    "name": "Aarav Sharma",
+    "age": 34,
+    "phone": "9876543210",
+    "ailment": "Fever",
+    "bloodGroup": "O+"
+  },
+  {
+    "id": 102,
+    "name": "Priya Nair",
+    "age": 28,
+    "phone": "9123456789",
+    "ailment": "Migraine",
+    "bloodGroup": "AB-"
+  },
+  {
+    "id": 103,
+    "name": "Kabir Verma",
+    "age": 50,
+    "phone": "9811223344",
+    "ailment": "Hypertension",
+    "bloodGroup": "B+"
+  }
+]

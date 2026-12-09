@@ -1,10 +1,14 @@
 package hospital.repository;
 
 import hospital.model.Doctor;
+import hospital.util.JsonDataLoader;
 
-public class DoctorRepository extends InMemoryRepository<Doctor, Integer> {
+public class DoctorRepository extends JsonRepository<Doctor, Integer> {
     public DoctorRepository() {
-        // Passes the reference to the function getId of Doctor to the parent class
-        super(Doctor::getId);
+        super(
+                Doctor::getId,
+                JsonDataLoader.resolveStoragePath("doctors.json"),
+                JsonDataLoader::doctorFromMap,
+                JsonDataLoader::doctorToMap);
     }
 }

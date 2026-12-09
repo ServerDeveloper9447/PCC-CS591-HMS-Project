@@ -1,8 +1,8 @@
-# Hospital Management System — Project Report
+# Hospital Management System Project Report
 
 ## Overview
 
-The Hospital Management System is a console-based Java application structured using the Model-View-Controller (MVC) pattern and the Repository pattern. It manages **Patient** and **Doctor** records in memory with input validation, custom runtime exceptions, and an interactive command-line menu.
+This is a console based Java application for managing **Patient** and **Doctor** records in memory. It follows an MVC layout with a repository layer, input validation, custom exceptions, and JSON file loading.
 
 ---
 
@@ -27,7 +27,10 @@ HospitalManagementSystem/
         ├── repository/
         │   ├── DoctorRepository.java
         │   ├── InMemoryRepository.java
+        │   ├── JsonRepository.java
         │   └── PatientRepository.java
+        ├── util/
+        │   └── JsonDataLoader.java
         └── view/
             └── ConsoleView.java
 ```
@@ -39,62 +42,116 @@ HospitalManagementSystem/
 ```text
 +-------------------------------------------------------------------------+
 |                                Main.java                                |
-|  Creates PatientRepository, DoctorRepository, HospitalController,       |
-|  and Scanner(System.in), then calls ConsoleView.start()                 |
+|  Creates PatientRepository and DoctorRepository, sets up                |
+|  HospitalController and Scanner, then starts ConsoleView                |
 +------------------------------------+------------------------------------+
                                      |
                                      v
 +-------------------------------------------------------------------------+
 |                             ConsoleView.java                            |
-|  Displays CLI menus (Main -> Patient / Doctor), reads validated input,  |
-|  calls controller CRUD methods, and catches RuntimeException errors     |
-+--------------------+---------------------------------+------------------+
-                     |                                 |
-      creates / passes data                    delegates CRUD calls
-                     |                                 |
-                     v                                 v
-+------------------------------------+  +---------------------------------+
-|            Model Layer             |  |     HospitalController.java     |
-|  Person.java (abstract base)       |  |  Coordinates Patient & Doctor   |
-|   ├── Patient.java (ailment,blood) |  |  operations; throws             |
-|   └── Doctor.java  (spec, room)    |  |  RecordNotFoundException when   |
-|  Validates fields in setters       |  |  Optional from findById is empty|
-+------------------------------------+  +----------------+----------------+
-                                                         |
-                                       calls save/findAll/findById/update/delete
-                                                         |
-                                                         v
+|  Shows menus, reads user input, calls controller methods,               |
+|  and prints any error messages                                          |
++------------------------------------+------------------------------------+
+                                     |
+                                     v
++-------------------------------------------------------------------------+
+|                         HospitalController.java                         |
+|  Handles Patient and Doctor operations and external JSON imports;       |
+|  throws RecordNotFoundException if an ID does not exist                 |
++------------------------------------+------------------------------------+
+                                     |
+                                     v
 +-------------------------------------------------------------------------+
 |                            Repository Layer                             |
-|  IRepository.java <T, ID>  (generic CRUD interface)                     |
+|  IRepository.java <T, ID>  (CRUD interface)                             |
 |         ^                                                               |
 |         | implements                                                    |
-|  InMemoryRepository.java <T, ID>  (LinkedHashMap + idExtractor)         |
+|  InMemoryRepository.java <T, ID>  (stores data in LinkedHashMap)        |
+|         ^                                                               |
+|         | extends                                                       |
+|  JsonRepository.java <T, ID>  (loads on startup and saves on changes)   |
 |         ^                                                               |
 |         +---------------------------+---------------------------+       |
 |         | extends                   | extends                   |       |
 |  PatientRepository.java      DoctorRepository.java                      |
-|  (Patient::getId)            (Doctor::getId)                            |
-+------------------------------------+------------------------------------+
-                                     |
-                      throws on duplicate ID / missing ID
-                                     |
-                                     v
-+-------------------------------------------------------------------------+
-|                             Exceptions Layer                            |
-|  DuplicateRecordException.java  (thrown by save() on existing ID)       |
-|  RecordNotFoundException.java   (thrown by update()/delete()/get*()     |
-|                                  when ID is not found)                  |
-+-------------------------------------------------------------------------+
+|  (data/patients.json)        (data/doctors.json)                        |
++--------------------+-----------------------------------+----------------+
+                     |                                   |
+         parses / writes JSON                 throws on duplicate/missing ID
+                     |                                   |
+                     v                                   v
++------------------------------------+  +---------------------------------+
+|        JsonDataLoader.java         |  |        Exceptions Layer         |
+|  Parses and formats JSON arrays,   |  |  DuplicateRecordException.java  |
+|  maps Patient and Doctor fields    |  |  RecordNotFoundException.java   |
++--------------------+---------------+  +---------------------------------+
+                     |
+                     v
++------------------------------------+
+|            Model Layer             |
+|  Person.java -> Patient / Doctor   |
++------------------------------------+
 ```
 
 ---
 
-## File-by-File Breakdown
+## JSON Data Examples
+
+`JsonDataLoader` checks for `data/patients.json` and `data/doctors.json` when the program starts. It looks in the current folder first and then in the parent `data` folder if the app is run from `src`. You can also load any JSON file from the **Load from JSON** menu in `ConsoleView`.
+
+### `patients.json`
+
+```json
+[
+  {
+    "id": 101,
+    "name": "Aarav Sharma",
+    "age": 34,
+    "phone": "9876543210",
+    "ailment": "Fever",
+    "bloodGroup": "O+"
+  },
+  {
+    "id": 102,
+    "name": "Priya Nair",
+    "age": 28,
+    "phone": "9123456789",
+    "ailment": "Migraine",
+    "bloodGroup": "AB-"
+  }
+]
+```
+
+### `doctors.json`
+
+```json
+[
+  {
+    "id": 201,
+    "name": "Dr. Meera Sen",
+    "age": 45,
+    "phone": "9988776655",
+    "specialization": "Cardiology",
+    "roomNumber": "302A"
+  },
+  {
+    "id": 202,
+    "name": "Dr. Rohan Das",
+    "age": 39,
+    "phone": "9012345678",
+    "specialization": "Neurology",
+    "roomNumber": "210B"
+  }
+]
+```
+
+---
+
+## File Breakdown
 
 ### `src/hospital/Main.java`
 
-The application entry point. It instantiates `PatientRepository`, `DoctorRepository`, and `HospitalController`, opens a `Scanner` on `System.in` inside a try-with-resources block, and starts `ConsoleView`.
+This is the entry point of the program. It creates the patient and doctor repositories, which load their JSON files automatically, sets up the controller and `Scanner`, and starts the console menu.
 
 ```java
 package hospital;
@@ -121,7 +178,7 @@ public class Main {
 
 ### `src/hospital/interfaces/IRepository.java`
 
-Defines a generic CRUD repository contract parameterized by entity type `T` and identifier type `ID`.
+This interface defines the basic save, read, update, and delete methods for any entity type `T` and ID type `ID`.
 
 ```java
 package hospital.interfaces;
@@ -146,7 +203,7 @@ public interface IRepository<T, ID> {
 
 ### `src/hospital/exceptions/DuplicateRecordException.java`
 
-Defines an unchecked exception (`RuntimeException` subclass) thrown when attempting to save an entity whose ID already exists in the repository.
+This is a custom runtime exception thrown when trying to add a record with an ID that already exists.
 
 ```java
 package hospital.exceptions;
@@ -162,7 +219,7 @@ public class DuplicateRecordException extends RuntimeException {
 
 ### `src/hospital/exceptions/RecordNotFoundException.java`
 
-Defines an unchecked exception (`RuntimeException` subclass) thrown when a requested entity ID cannot be found during lookup, update, or deletion.
+This is a custom runtime exception thrown when a record ID cannot be found during a search, update, or delete.
 
 ```java
 package hospital.exceptions;
@@ -178,56 +235,22 @@ public class RecordNotFoundException extends RuntimeException {
 
 ### `src/hospital/model/Person.java`
 
-An abstract base class representing common attributes and validation rules for people in the hospital (`id`, `name`, `age`, `phone`), along with an abstract `getRole()` method and a formatted `summary()` method.
+This abstract base class holds the fields shared by both patients and doctors, which are `id`, `name`, `age`, and `phone`.
 
-#### 1. Fields, Constructor, and Getters
-
-Stores the immutable `id` and delegates `name`, `age`, and `phone` initialization to validated setters, while exposing read accessors for all four fields.
+The constructor sets the `id` and calls the setters for `name`, `age`, and `phone` so the values are checked right away.
 
 ```java
-package hospital.model;
-
-public abstract class Person {
-    private final int id;
-    private String name;
-    private int age;
-    private String phone;
-
     protected Person(int id, String name, int age, String phone) {
         this.id = id;
         setName(name);
         setAge(age);
         setPhone(phone);
     }
-
-    public int getId() {
-        return id;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public int getAge() {
-        return age;
-    }
-
-    public String getPhone() {
-        return phone;
-    }
 ```
 
-#### 2. Validated Setters and Abstract/Summary Methods
-
-Validates that `name` is non-blank, `age` is between `0` and `120`, and `phone` consists of exactly 10 digits (`[0-9]{10}`). Declares `getRole()` for subclasses to implement and provides a base `summary()` string.
+`setAge` checks that the age is between 0 and 120, and `setPhone` checks that the phone number has 10 digits. Both throw an `IllegalArgumentException` if the input is invalid.
 
 ```java
-    public void setName(String name) {
-        if (name == null || name.isBlank())
-            throw new IllegalArgumentException("Name cannot be blank.");
-        this.name = name.trim();
-    }
-
     public void setAge(int age) {
         if (age < 0 || age > 120)
             throw new IllegalArgumentException("Age must be between 0 and 120.");
@@ -239,64 +262,43 @@ Validates that `name` is non-blank, `age` is between `0` and `120`, and `phone` 
             throw new IllegalArgumentException("Phone must contain exactly 10 digits.");
         this.phone = phone;
     }
+```
 
+Subclasses must implement `getRole`, which `summary` uses to format the person details into a single line.
+
+```java
     public abstract String getRole();
 
     public String summary() {
         return getRole() + " | ID: " + id + " | Name: " + name + " | Age: " + age + " | Phone: " + phone;
     }
-}
 ```
 
 ---
 
 ### `src/hospital/model/Doctor.java`
 
-Represents a doctor in the system, extending `Person` with `specialization` and `roomNumber`.
+This class extends `Person` to represent a doctor, adding `specialization` and `roomNumber`.
 
-#### 1. Fields, Constructor, and Getters
-
-Initializes inherited `Person` fields via `super(...)` and sets `specialization` and `roomNumber` through their respective setters.
+The constructor passes the common fields to `Person` and validates `specialization` and `roomNumber` so neither can be blank.
 
 ```java
-package hospital.model;
-
-public class Doctor extends Person {
-    private String specialization;
-    private String roomNumber;
-
     public Doctor(int id, String name, int age, String phone, String specialization, String roomNumber) {
         super(id, name, age, phone);
         setSpecialization(specialization);
         setRoomNumber(roomNumber);
     }
 
-    public String getSpecialization() {
-        return specialization;
-    }
-
-    public String getRoomNumber() {
-        return roomNumber;
-    }
-```
-
-#### 2. Validated Setters and Overridden Methods
-
-Ensures `specialization` and `roomNumber` are non-blank, trims whitespace, returns `"DOCTOR"` from `getRole()`, and appends doctor-specific fields to `summary()`.
-
-```java
     public void setSpecialization(String value) {
         if (value == null || value.isBlank())
             throw new IllegalArgumentException("Specialization cannot be blank.");
         specialization = value.trim();
     }
+```
 
-    public void setRoomNumber(String value) {
-        if (value == null || value.isBlank())
-            throw new IllegalArgumentException("Room cannot be blank.");
-        roomNumber = value.trim();
-    }
+It overrides `getRole` to return `"DOCTOR"` and adds specialization and room number to `summary`.
 
+```java
     @Override
     public String getRole() {
         return "DOCTOR";
@@ -306,58 +308,27 @@ Ensures `specialization` and `roomNumber` are non-blank, trims whitespace, retur
     public String summary() {
         return super.summary() + " | Specialization: " + specialization + " | Room: " + roomNumber;
     }
-}
 ```
 
 ---
 
 ### `src/hospital/model/Patient.java`
 
-Represents a patient in the system, extending `Person` with `ailment` and `bloodGroup`.
+This class extends `Person` to represent a patient, adding `ailment` and `bloodGroup`.
 
-#### 1. Fields, Constructor, and Getters
-
-Initializes inherited `Person` fields via `super(...)` and sets `ailment` and `bloodGroup` through their respective setters.
+`setBloodGroup` checks the input against valid blood types, ignoring case, and then saves the value in uppercase.
 
 ```java
-package hospital.model;
-
-public class Patient extends Person {
-    private String ailment;
-    private String bloodGroup;
-
-    public Patient(int id, String name, int age, String phone, String ailment, String bloodGroup) {
-        super(id, name, age, phone);
-        setAilment(ailment);
-        setBloodGroup(bloodGroup);
-    }
-
-    public String getAilment() {
-        return ailment;
-    }
-
-    public String getBloodGroup() {
-        return bloodGroup;
-    }
-```
-
-#### 2. Validated Setters and Overridden Methods
-
-Validates that `ailment` is non-blank and `bloodGroup` matches a valid ABO/Rh blood group (`A+`, `A-`, `B+`, `B-`, `AB+`, `AB-`, `O+`, `O-`, case-insensitive, normalized to uppercase). Overrides `getRole()` to return `"PATIENT"` and appends patient details to `summary()`.
-
-```java
-    public void setAilment(String ailment) {
-        if (ailment == null || ailment.isBlank())
-            throw new IllegalArgumentException("Ailment cannot be blank.");
-        this.ailment = ailment.trim();
-    }
-
     public void setBloodGroup(String bloodGroup) {
         if (bloodGroup == null || !bloodGroup.matches("(?i)A\\+|A-|B\\+|B-|AB\\+|AB-|O\\+|O-"))
             throw new IllegalArgumentException("Enter a valid blood group.");
         this.bloodGroup = bloodGroup.toUpperCase();
     }
+```
 
+It overrides `getRole` to return `"PATIENT"` and adds ailment and blood group to `summary`.
+
+```java
     @Override
     public String getRole() {
         return "PATIENT";
@@ -367,29 +338,17 @@ Validates that `ailment` is non-blank and `bloodGroup` matches a valid ABO/Rh bl
     public String summary() {
         return super.summary() + " | Ailment: " + ailment + " | Blood: " + bloodGroup;
     }
-}
 ```
 
 ---
 
 ### `src/hospital/repository/InMemoryRepository.java`
 
-Provides a generic in-memory implementation of `IRepository<T, ID>` backed by a `LinkedHashMap` to preserve insertion order, using a `Function<T, ID>` to extract entity IDs.
+This class implements `IRepository` using a `LinkedHashMap` to keep records in memory in the order they were added.
 
-#### 1. Storage and Save/Read Operations
-
-Initializes the `LinkedHashMap` and `idExtractor`, implements `save` (throwing `DuplicateRecordException` if the ID already exists), `findAll` (returning a snapshot `ArrayList`), and `findById` (returning an `Optional`).
+`save` uses `idExtractor` to get the record ID and throws `DuplicateRecordException` if that ID is already in the map.
 
 ```java
-package hospital.repository;
-
-import hospital.exceptions.DuplicateRecordException;
-import hospital.exceptions.RecordNotFoundException;
-import hospital.interfaces.IRepository;
-import java.util.*;
-import java.util.function.Function;
-
-public class InMemoryRepository<T, ID> implements IRepository<T, ID> {
     private final Map<ID, T> records = new LinkedHashMap<>();
     private final Function<T, ID> idExtractor;
 
@@ -404,21 +363,9 @@ public class InMemoryRepository<T, ID> implements IRepository<T, ID> {
             throw new DuplicateRecordException("ID " + id + " already exists.");
         records.put(id, entity);
     }
-
-    @Override
-    public List<T> findAll() {
-        return new ArrayList<>(records.values());
-    }
-
-    @Override
-    public Optional<T> findById(ID id) {
-        return Optional.ofNullable(records.get(id));
-    }
 ```
 
-#### 2. Update and Delete Operations
-
-Updates an existing record after verifying the ID exists (otherwise throwing `RecordNotFoundException`) and ensuring the entity's ID matches the target ID (`IllegalArgumentException` otherwise). Deletes by ID, throwing `RecordNotFoundException` if no record was present.
+`update` checks that the ID exists and matches the entity ID before replacing it. `delete` removes the entry and throws `RecordNotFoundException` if nothing was removed.
 
 ```java
     @Override
@@ -435,23 +382,71 @@ Updates an existing record after verifying the ID exists (otherwise throwing `Re
         if (records.remove(id) == null)
             throw new RecordNotFoundException("No record found with ID " + id + ".");
     }
-}
+```
+
+---
+
+### `src/hospital/repository/JsonRepository.java`
+
+This class extends `InMemoryRepository` so JSON files act as the primary storage. It loads existing records from the JSON file on creation and writes the updated list back to disk on every save, update, and delete.
+
+`save`, `update`, and `delete` call the parent class method first and then call `persist` to write the current records to the JSON file.
+
+```java
+    @Override
+    public void save(T entity) {
+        super.save(entity);
+        persist();
+    }
+
+    @Override
+    public void update(ID id, T entity) {
+        super.update(id, entity);
+        persist();
+    }
+
+    @Override
+    public void delete(ID id) {
+        super.delete(id);
+        persist();
+    }
+```
+
+`persist` converts each stored object into a map using `toMap` and writes the list to `storagePath` through `JsonDataLoader.writeObjectArray`.
+
+```java
+    private void persist() {
+        List<Map<String, Object>> items = new ArrayList<>();
+        for (T entity : findAll()) {
+            items.add(toMap.apply(entity));
+        }
+        try {
+            JsonDataLoader.writeObjectArray(storagePath, items);
+        } catch (IOException ex) {
+            throw new RuntimeException("Failed to save JSON file " + storagePath + ": " + ex.getMessage(), ex);
+        }
+    }
 ```
 
 ---
 
 ### `src/hospital/repository/DoctorRepository.java`
 
-Specializes `InMemoryRepository` for `Doctor` entities keyed by `Integer` IDs, passing `Doctor::getId` as the ID extractor.
+This class sets up `JsonRepository` for `Doctor` objects backed by `data/doctors.json`.
 
 ```java
 package hospital.repository;
 
 import hospital.model.Doctor;
+import hospital.util.JsonDataLoader;
 
-public class DoctorRepository extends InMemoryRepository<Doctor, Integer> {
+public class DoctorRepository extends JsonRepository<Doctor, Integer> {
     public DoctorRepository() {
-        super(Doctor::getId);
+        super(
+                Doctor::getId,
+                JsonDataLoader.resolveStoragePath("doctors.json"),
+                JsonDataLoader::doctorFromMap,
+                JsonDataLoader::doctorToMap);
     }
 }
 ```
@@ -460,16 +455,21 @@ public class DoctorRepository extends InMemoryRepository<Doctor, Integer> {
 
 ### `src/hospital/repository/PatientRepository.java`
 
-Specializes `InMemoryRepository` for `Patient` entities keyed by `Integer` IDs, passing `Patient::getId` as the ID extractor.
+This class sets up `JsonRepository` for `Patient` objects backed by `data/patients.json`.
 
 ```java
 package hospital.repository;
 
 import hospital.model.Patient;
+import hospital.util.JsonDataLoader;
 
-public class PatientRepository extends InMemoryRepository<Patient, Integer> {
+public class PatientRepository extends JsonRepository<Patient, Integer> {
     public PatientRepository() {
-        super(Patient::getId);
+        super(
+                Patient::getId,
+                JsonDataLoader.resolveStoragePath("patients.json"),
+                JsonDataLoader::patientFromMap,
+                JsonDataLoader::patientToMap);
     }
 }
 ```
@@ -478,259 +478,86 @@ public class PatientRepository extends InMemoryRepository<Patient, Integer> {
 
 ### `src/hospital/controller/HospitalController.java`
 
-Acts as the application controller coordinating CRUD operations for both patients and doctors by delegating to `PatientRepository` and `DoctorRepository`.
+This class connects the console view to the patient and doctor repositories and handles JSON file loading requests.
 
-#### 1. Constructor and Patient Operations
-
-Stores repository dependencies and exposes `addPatient`, `getPatients`, `getPatient` (throwing `RecordNotFoundException` when absent), `updatePatient`, and `deletePatient`.
+`getPatient` looks up a record by ID and throws `RecordNotFoundException` if the `Optional` is empty. `getDoctor` does the same for doctors.
 
 ```java
-package hospital.controller;
-
-import hospital.exceptions.RecordNotFoundException;
-import hospital.model.*;
-import hospital.repository.*;
-import java.util.List;
-
-public class HospitalController {
-    private final PatientRepository patients;
-    private final DoctorRepository doctors;
-
-    public HospitalController(PatientRepository p, DoctorRepository d) {
-        patients = p;
-        doctors = d;
-    }
-
-    public void addPatient(Patient p) {
-        patients.save(p);
-    }
-
-    public List<Patient> getPatients() {
-        return patients.findAll();
-    }
-
     public Patient getPatient(int id) {
         return patients.findById(id)
                 .orElseThrow(() -> new RecordNotFoundException("Patient ID " + id + " was not found."));
     }
-
-    public void updatePatient(int id, Patient p) {
-        patients.update(id, p);
-    }
-
-    public void deletePatient(int id) {
-        patients.delete(id);
-    }
 ```
 
-#### 2. Doctor Operations
-
-Exposes `addDoctor`, `getDoctors`, `getDoctor` (throwing `RecordNotFoundException` when absent), `updateDoctor`, and `deleteDoctor`.
+`loadPatientsFromJson` calls `JsonDataLoader` and wraps any `IOException` into a `RuntimeException` so the menu loop can catch and display it. `loadDoctorsFromJson` works the same way.
 
 ```java
-    public void addDoctor(Doctor d) {
-        doctors.save(d);
+    public void loadPatientsFromJson(Path path) {
+        try {
+            JsonDataLoader.loadPatients(patients, path);
+        } catch (IOException ex) {
+            throw new RuntimeException("Failed to read JSON file: " + ex.getMessage(), ex);
+        }
     }
-
-    public List<Doctor> getDoctors() {
-        return doctors.findAll();
-    }
-
-    public Doctor getDoctor(int id) {
-        return doctors.findById(id)
-                .orElseThrow(() -> new RecordNotFoundException("Doctor ID " + id + " was not found."));
-    }
-
-    public void updateDoctor(int id, Doctor d) {
-        doctors.update(id, d);
-    }
-
-    public void deleteDoctor(int id) {
-        doctors.delete(id);
-    }
-}
 ```
 
 ---
 
 ### `src/hospital/view/ConsoleView.java`
 
-Implements the interactive command-line interface, handling main menu navigation, patient/doctor submenus, user input parsing, and exception display.
+This class runs the command line menu, reads user input, and prints results and errors.
 
-#### 1. Main Loop (`start`)
-
-Displays the application banner and main menu (`Patient Management`, `Doctor Management`, `Exit`), routing choices and catching `RuntimeException` errors to keep the CLI running.
+The `start` loop shows the main menu and catches any `RuntimeException` so bad input or missing records do not crash the program.
 
 ```java
-package hospital.view;
-
-import hospital.controller.HospitalController;
-import hospital.model.*;
-import java.util.*;
-
-public class ConsoleView {
-    private final HospitalController controller;
-    private final Scanner input;
-
-    public ConsoleView(HospitalController c, Scanner s) {
-        controller = c;
-        input = s;
-    }
-
-    public void start() {
-        boolean running = true;
-        System.out.println("========================================");
-        System.out.println("      HOSPITAL MANAGEMENT SYSTEM        ");
-        System.out.println("========================================");
         while (running) {
-            System.out.println("\n1. Patient Management\n2. Doctor Management\n0. Exit");
+            System.out.println("\n1. Patient Management\n2. Doctor Management\n3. Load from JSON\n0. Exit");
             int choice = readInt("Choose: ");
             try {
                 switch (choice) {
                     case 1 -> patientMenu();
                     case 2 -> doctorMenu();
+                    case 3 -> loadFromJsonMenu();
                     case 0 -> {
                         running = false;
                         System.out.println("Thank you. Application closed.");
                     }
-                    default -> System.out.println("Please select 0, 1 or 2.");
+                    default -> System.out.println("Please select 0, 1, 2 or 3.");
                 }
             } catch (RuntimeException ex) {
                 System.out.println("Error: " + ex.getMessage());
             }
         }
-    }
 ```
 
-#### 2. Patient and Doctor Submenus
-
-Provides CRUD menu loops (`Add`, `View all`, `Search by ID`, `Update`, `Delete`, `Back`) for patients and doctors, catching and printing any `RuntimeException` thrown by the controller or models.
+`loadFromJsonMenu` asks whether to load patients or doctors, asks for the file path, and passes it to the controller.
 
 ```java
-    private void patientMenu() {
-        boolean back = false;
-        while (!back) {
-            System.out.println(
-                    "\n--- PATIENT MENU ---\n1. Add\n2. View all\n3. Search by ID\n4. Update\n5. Delete\n0. Back");
-            int c = readInt("Choose: ");
-            try {
-                switch (c) {
-                    case 1 -> addPatient();
-                    case 2 -> showPatients(controller.getPatients());
-                    case 3 -> System.out.println(controller.getPatient(readInt("Patient ID: ")).summary());
-                    case 4 -> updatePatient();
-                    case 5 -> {
-                        controller.deletePatient(readInt("Patient ID to delete: "));
-                        System.out.println("Patient deleted.");
-                    }
-                    case 0 -> back = true;
-                    default -> System.out.println("Invalid menu choice.");
-                }
-            } catch (RuntimeException ex) {
-                System.out.println("Error: " + ex.getMessage());
-            }
-        }
-    }
-
-    private void doctorMenu() {
-        boolean back = false;
-        while (!back) {
-            System.out.println(
-                    "\n--- DOCTOR MENU ---\n1. Add\n2. View all\n3. Search by ID\n4. Update\n5. Delete\n0. Back");
-            int c = readInt("Choose: ");
-            try {
-                switch (c) {
-                    case 1 -> addDoctor();
-                    case 2 -> showDoctors(controller.getDoctors());
-                    case 3 -> System.out.println(controller.getDoctor(readInt("Doctor ID: ")).summary());
-                    case 4 -> updateDoctor();
-                    case 5 -> {
-                        controller.deleteDoctor(readInt("Doctor ID to delete: "));
-                        System.out.println("Doctor deleted.");
-                    }
-                    case 0 -> back = true;
-                    default -> System.out.println("Invalid menu choice.");
-                }
-            } catch (RuntimeException ex) {
-                System.out.println("Error: " + ex.getMessage());
-            }
-        }
-    }
-```
-
-#### 3. Patient and Doctor Form Handlers
-
-Prompts the user for entity fields and invokes `HospitalController` to create or update `Patient` and `Doctor` records.
-
-```java
-    private void addPatient() {
-        int id = readInt("ID: ");
-        String name = readText("Name: ");
-        int age = readInt("Age: ");
-        String phone = readText("10-digit phone: ");
-        String ailment = readText("Ailment: ");
-        String blood = readText("Blood group: ");
-        controller.addPatient(new Patient(id, name, age, phone, ailment, blood));
-        System.out.println("Patient added successfully.");
-    }
-
-    private void updatePatient() {
-        int id = readInt("Existing patient ID: ");
-        System.out.println("Current: " + controller.getPatient(id).summary());
-        String name = readText("New name: ");
-        int age = readInt("New age: ");
-        String phone = readText("New 10-digit phone: ");
-        String ailment = readText("New ailment: ");
-        String blood = readText("New blood group: ");
-        controller.updatePatient(id, new Patient(id, name, age, phone, ailment, blood));
-        System.out.println("Patient updated successfully.");
-    }
-
-    private void addDoctor() {
-        int id = readInt("ID: ");
-        String name = readText("Name: ");
-        int age = readInt("Age: ");
-        String phone = readText("10-digit phone: ");
-        String spec = readText("Specialization: ");
-        String room = readText("Room: ");
-        controller.addDoctor(new Doctor(id, name, age, phone, spec, room));
-        System.out.println("Doctor added successfully.");
-    }
-
-    private void updateDoctor() {
-        int id = readInt("Existing doctor ID: ");
-        System.out.println("Current: " + controller.getDoctor(id).summary());
-        String name = readText("New name: ");
-        int age = readInt("New age: ");
-        String phone = readText("New 10-digit phone: ");
-        String spec = readText("New specialization: ");
-        String room = readText("New room: ");
-        controller.updateDoctor(id, new Doctor(id, name, age, phone, spec, room));
-        System.out.println("Doctor updated successfully.");
-    }
-```
-
-#### 4. Display and Input Helpers
-
-Prints lists of patients or doctors (or an empty-state message) and provides `readInt` and `readText` loops that re-prompt until valid whole numbers or non-blank strings are entered.
-
-```java
-    private void showPatients(List<Patient> list) {
-        if (list.isEmpty()) {
-            System.out.println("No patient records.");
+    private void loadFromJsonMenu() {
+        System.out.println("\n--- LOAD FROM JSON ---\n1. Load Patients\n2. Load Doctors\n0. Back");
+        int choice = readInt("Choose: ");
+        if (choice == 0) {
             return;
         }
-        list.forEach(p -> System.out.println(p.summary()));
-    }
-
-    private void showDoctors(List<Doctor> list) {
-        if (list.isEmpty()) {
-            System.out.println("No doctor records.");
+        if (choice != 1 && choice != 2) {
+            System.out.println("Invalid menu choice.");
             return;
         }
-        list.forEach(d -> System.out.println(d.summary()));
+        String filePath = readText("JSON file path: ");
+        Path path = Path.of(filePath);
+        if (choice == 1) {
+            controller.loadPatientsFromJson(path);
+            System.out.println("Patients loaded successfully.");
+        } else {
+            controller.loadDoctorsFromJson(path);
+            System.out.println("Doctors loaded successfully.");
+        }
     }
+```
 
+`readInt` keeps asking until the user types a valid whole number.
+
+```java
     private int readInt(String prompt) {
         while (true) {
             System.out.print(prompt);
@@ -742,15 +569,73 @@ Prints lists of patients or doctors (or an empty-state message) and provides `re
             }
         }
     }
+```
 
-    private String readText(String prompt) {
-        while (true) {
-            System.out.print(prompt);
-            String v = input.nextLine().trim();
-            if (!v.isEmpty())
-                return v;
-            System.out.println("This field cannot be blank.");
+---
+
+### `src/hospital/util/JsonDataLoader.java`
+
+This utility reads, parses, and writes JSON files for patient and doctor records without using external libraries.
+
+`resolveStoragePath` locates `data/patients.json` or `data/doctors.json` in the current folder or in the parent `data` folder when run from `src`.
+
+```java
+    public static Path resolveStoragePath(String fileName) {
+        Path direct = Path.of("data", fileName);
+        if (Files.exists(direct) || Files.isDirectory(Path.of("data"))) {
+            return direct;
+        }
+        Path parent = Path.of("..", "data", fileName);
+        if (Files.exists(parent) || Files.isDirectory(Path.of("..", "data"))) {
+            return parent;
+        }
+        return direct;
+    }
+```
+
+`writeObjectArray` ensures the parent directory exists and writes the formatted JSON array to disk.
+
+```java
+    public static void writeObjectArray(Path path, List<Map<String, Object>> items) throws IOException {
+        Path parent = path.getParent();
+        if (parent != null) {
+            Files.createDirectories(parent);
+        }
+        Files.writeString(path, formatObjectArray(items));
+    }
+```
+
+`loadPatients` reads the file, parses the JSON array, pulls out each field, builds a `Patient` object, and saves it to the repository. `loadDoctors` works the same way.
+
+```java
+    public static void loadPatients(PatientRepository repo, Path path) throws IOException {
+        String content = Files.readString(path);
+        for (Map<String, Object> obj : parseObjectArray(content)) {
+            Patient patient = new Patient(
+                    requireInt(obj, "id"),
+                    requireString(obj, "name"),
+                    requireInt(obj, "age"),
+                    requireString(obj, "phone"),
+                    requireString(obj, "ailment"),
+                    requireString(obj, "bloodGroup"));
+            repo.save(patient);
         }
     }
-}
+```
+
+`parseObject` uses a regex matcher to read key and value pairs from each JSON object body into a `LinkedHashMap` so the loader can look up each field by name.
+
+```java
+    private static Map<String, Object> parseObject(String body) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        Matcher matcher = FIELD_PATTERN.matcher(body);
+        while (matcher.find()) {
+            String key = unescape(matcher.group(1));
+            Object value = matcher.group(2) != null
+                    ? unescape(matcher.group(2))
+                    : Integer.parseInt(matcher.group(3));
+            map.put(key, value);
+        }
+        return map;
+    }
 ```

@@ -3,6 +3,9 @@ package hospital.controller;
 import hospital.exceptions.RecordNotFoundException;
 import hospital.model.*;
 import hospital.repository.*;
+import hospital.util.JsonDataLoader;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.List;
 
 public class HospitalController {
@@ -56,5 +59,21 @@ public class HospitalController {
 
     public void deleteDoctor(int id) {
         doctors.delete(id);
+    }
+
+    public void loadPatientsFromJson(Path path) {
+        try {
+            JsonDataLoader.loadPatients(patients, path);
+        } catch (IOException ex) {
+            throw new RuntimeException("Failed to read JSON file: " + ex.getMessage(), ex);
+        }
+    }
+
+    public void loadDoctorsFromJson(Path path) {
+        try {
+            JsonDataLoader.loadDoctors(doctors, path);
+        } catch (IOException ex) {
+            throw new RuntimeException("Failed to read JSON file: " + ex.getMessage(), ex);
+        }
     }
 }

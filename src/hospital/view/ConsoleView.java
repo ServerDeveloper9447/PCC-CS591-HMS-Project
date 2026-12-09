@@ -2,6 +2,7 @@ package hospital.view;
 
 import hospital.controller.HospitalController;
 import hospital.model.*;
+import java.nio.file.Path;
 import java.util.*;
 
 public class ConsoleView {
@@ -20,21 +21,43 @@ public class ConsoleView {
         System.out.println("      HOSPITAL MANAGEMENT SYSTEM        ");
         System.out.println("========================================");
         while (running) {
-            System.out.println("\n1. Patient Management\n2. Doctor Management\n0. Exit");
+            System.out.println("\n1. Patient Management\n2. Doctor Management\n3. Load from JSON\n0. Exit");
             int choice = readInt("Choose: ");
             try {
                 switch (choice) {
                     case 1 -> patientMenu();
                     case 2 -> doctorMenu();
+                    case 3 -> loadFromJsonMenu();
                     case 0 -> {
                         running = false;
                         System.out.println("Thank you. Application closed.");
                     }
-                    default -> System.out.println("Please select 0, 1 or 2.");
+                    default -> System.out.println("Please select 0, 1, 2 or 3.");
                 }
             } catch (RuntimeException ex) {
                 System.out.println("Error: " + ex.getMessage());
             }
+        }
+    }
+
+    private void loadFromJsonMenu() {
+        System.out.println("\n--- LOAD FROM JSON ---\n1. Load Patients\n2. Load Doctors\n0. Back");
+        int choice = readInt("Choose: ");
+        if (choice == 0) {
+            return;
+        }
+        if (choice != 1 && choice != 2) {
+            System.out.println("Invalid menu choice.");
+            return;
+        }
+        String filePath = readText("JSON file path: ");
+        Path path = Path.of(filePath);
+        if (choice == 1) {
+            controller.loadPatientsFromJson(path);
+            System.out.println("Patients loaded successfully.");
+        } else {
+            controller.loadDoctorsFromJson(path);
+            System.out.println("Doctors loaded successfully.");
         }
     }
 
